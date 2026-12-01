@@ -2404,7 +2404,7 @@ function renderCrew(b) {
 async function openAccount() {
   await loadBranches();
   const nm = el('input', { class: 'i', value: properName(profile.full_name), maxlength: 80 });
-  const p1 = el('input', { class: 'i', type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters' }), p2 = el('input', { class: 'i', type: 'password', autocomplete: 'new-password' });
+  const p0 = el('input', { class: 'i', type: 'password', autocomplete: 'current-password' }), p1 = el('input', { class: 'i', type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters' }), p2 = el('input', { class: 'i', type: 'password', autocomplete: 'new-password' });
   const m1 = el('div', { class: 'msg' }), m2 = el('div', { class: 'msg' });
   const say = (m, t, ok) => { m.textContent = t; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const box = $('#acctBody'); box.replaceChildren(
@@ -2418,13 +2418,14 @@ async function openAccount() {
       if (error) return say(m1, friendly(error));
       profile.full_name = v; setMyName(v); say(m1, 'Name updated.', true); } }, 'Save name'), m1,
     el('div', { class: 'section-t', text: 'Change password' }),
-    el('label', { class: 'f', text: 'New password' }), p1, el('label', { class: 'f', text: 'Confirm new password' }), p2,
+    el('label', { class: 'f', text: 'Current password' }), p0, el('label', { class: 'f', text: 'New password' }), p1, el('label', { class: 'f', text: 'Confirm new password' }), p2,
     el('button', { class: 'btn small', style: 'margin-top:12px', onclick: async () => {
+      if (!p0.value) return say(m2, 'Please enter your current password.');
       if (p1.value.length < 8) return say(m2, 'Password must be at least 8 characters.');
       if (p1.value !== p2.value) return say(m2, 'Passwords do not match.');
-      const { error } = await sb.auth.updateUser({ password: p1.value });
-      if (error) return say(m2, friendly(error));
-      p1.value = p2.value = ''; say(m2, 'Password updated.', true); } }, 'Update password'), m2,
+      const { error } = await sb.auth.updateUser({ password: p1.value, current_password: p0.value });
+      if (error) return say(m2, /current password|invalid.*credentials/i.test(error.message || '') ? 'Current password is incorrect.' : friendly(error));
+      p0.value = p1.value = p2.value = ''; say(m2, 'Password updated.', true); } }, 'Update password'), m2,
     el('div', { class: 'section-t', text: 'Branch' }),
     el('p', { class: 'hintline', text: profile.branch ? branchLabel(profile.branch) + ' (set by an administrator)' : 'Not set yet. Ask an administrator to set your branch.' }),
     el('div', { class: 'section-t', text: 'Access' }),
