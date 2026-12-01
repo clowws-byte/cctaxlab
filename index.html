@@ -135,7 +135,7 @@ h1{font-weight:700;font-size:clamp(20px,3vw,26px);margin:0;letter-spacing:-.2px}
 label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 6px}
 input.i{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line2);background:rgba(6,10,24,.55);color:var(--ink);font:inherit;font-size:14.5px;transition:border-color .2s}
 input.i:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(var(--acc-rgb),.15)}
-.pw{position:relative}
+.pw{position:relative}.pw input.i{padding-right:44px}
 .pw .eye-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);padding:6px;display:grid}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:12px 20px;font-weight:700;font-size:14.5px;color:var(--btn-ink);
   background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 20px rgba(var(--acc-rgb),.25);transition:transform .15s,box-shadow .2s,filter .2s}
@@ -1611,8 +1611,12 @@ function field(label, attrs) {
   const inp = el('input', Object.assign({ class: 'i' }, attrs));
   if (attrs.type !== 'password') return [el('label', { class: 'f', for: attrs.id, text: label }), inp];
   const eye = el('button', { type: 'button', class: 'eye-btn', 'aria-label': 'Show password' }, icon('eye'));
-  eye.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; eye.replaceChildren(icon(show ? 'eyeoff' : 'eye')); };
-  return [el('label', { class: 'f', for: attrs.id, text: label }), el('div', { class: 'pw' }, inp, eye)];
+  return [el('label', { class: 'f', for: attrs.id, text: label }), pwBox(inp, eye)];
+}
+// Wrap a password input with a show/hide eye button
+function pwBox(inp, eye = el('button', { type: 'button', class: 'eye-btn', 'aria-label': 'Show password' }, icon('eye'))) {
+  eye.onclick = () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; eye.replaceChildren(icon(show ? 'eyeoff' : 'eye')); eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); };
+  return el('div', { class: 'pw' }, inp, eye);
 }
 function gate(nodes) { const g = $('#gate'); g.classList.remove('gone'); g.style.display = ''; $('#gateBody').replaceChildren(...nodes.flat().filter(Boolean)); $('#app').hidden = true; $('#fab').classList.remove('show'); }
 const msgBox = () => el('div', { class: 'msg', id: 'msg', role: 'alert' });
@@ -2418,14 +2422,14 @@ async function openAccount() {
       if (error) return say(m1, friendly(error));
       profile.full_name = v; setMyName(v); say(m1, 'Name updated.', true); } }, 'Save name'), m1,
     el('div', { class: 'section-t', text: 'Change password' }),
-    el('label', { class: 'f', text: 'Current password' }), p0, el('label', { class: 'f', text: 'New password' }), p1, el('label', { class: 'f', text: 'Confirm new password' }), p2,
+    el('label', { class: 'f', text: 'Current password' }), pwBox(p0), el('label', { class: 'f', text: 'New password' }), pwBox(p1), el('label', { class: 'f', text: 'Confirm new password' }), pwBox(p2),
     el('button', { class: 'btn small', style: 'margin-top:12px', onclick: async () => {
       if (!p0.value) return say(m2, 'Please enter your current password.');
       if (p1.value.length < 8) return say(m2, 'Password must be at least 8 characters.');
       if (p1.value !== p2.value) return say(m2, 'Passwords do not match.');
       const { error } = await sb.auth.updateUser({ password: p1.value, current_password: p0.value });
       if (error) return say(m2, /current password|invalid.*credentials/i.test(error.message || '') ? 'Current password is incorrect.' : friendly(error));
-      p0.value = p1.value = p2.value = ''; say(m2, 'Password updated.', true); } }, 'Update password'), m2,
+      p0.value = p1.value = p2.value = ''; [p0, p1, p2].forEach(x => { x.type = 'password'; const e = x.nextElementSibling; if (e) { e.replaceChildren(icon('eye')); e.setAttribute('aria-label', 'Show password'); } }); say(m2, 'Password updated.', true); } }, 'Update password'), m2,
     el('div', { class: 'section-t', text: 'Branch' }),
     el('p', { class: 'hintline', text: profile.branch ? branchLabel(profile.branch) + ' (set by an administrator)' : 'Not set yet. Ask an administrator to set your branch.' }),
     el('div', { class: 'section-t', text: 'Access' }),
