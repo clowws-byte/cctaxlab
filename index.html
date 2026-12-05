@@ -1580,7 +1580,11 @@ function drawSolar(t) {
   }
 }
 function frame(t) {
-  if (look.anim === 'tree') { cx.clearRect(0, 0, W, H); return; }   // the Digital Vision Tree draws its own light
+  if (look.anim === 'tree') {   // the Digital Vision Tree draws its own light; only small flocks of birds fly across it
+    cx.clearRect(0, 0, W, H);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden) drawBirds(t);
+    requestAnimationFrame(frame); return;
+  }
   speed += (targetSpeed - speed) * 0.05;
   cx.clearRect(0, 0, W, H);
   const m = look.anim;
